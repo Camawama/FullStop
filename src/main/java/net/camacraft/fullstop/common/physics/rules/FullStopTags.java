@@ -31,6 +31,22 @@ public final class FullStopTags {
      */
     public static final TagKey<Block> CRACKABLE = blockTag("crackable");
 
+    /**
+     * Blocks a body lands on as on a bed (2.0.7): seats, cushions, sofas and stools (Create's seats, Another Furniture's
+     * sofas and stools, Quark's stools; each entry optional). A landing on one is a {@code BED} collision: no landing damage
+     * unless the body sneaks, and a bounce at the bed's restitution (none while sneaking). Beds ({@code BedBlock}) need
+     * no entry.
+     */
+    public static final TagKey<Block> SPRINGY = blockTag("springy");
+
+    /**
+     * Whether a body lands on {@code state} as on a bed: a bed, or a block of {@link #SPRINGY}. Such a block is the
+     * bounce's, never cracked, broken or cratered by the body that lands on it.
+     */
+    public static boolean landsAsBed(net.minecraft.world.level.block.state.BlockState state) {
+        return state.getBlock() instanceof net.minecraft.world.level.block.BedBlock || state.is(SPRINGY);
+    }
+
     /** Blocks that absorb most of an impact (hay). Damage is multiplied by 0.3. */
     public static final TagKey<Block> SOFT_LANDING = blockTag("soft_landing");
 

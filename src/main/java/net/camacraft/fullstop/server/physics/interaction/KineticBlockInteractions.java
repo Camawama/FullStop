@@ -37,7 +37,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameRules;
-import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.BellBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -450,8 +449,8 @@ public class KineticBlockInteractions {
             BlockHitResult hitResult = impactedHits.get(i);
             Block block = state.getBlock();
 
-            if (block instanceof SlimeBlock || block instanceof HoneyBlock || block instanceof BedBlock) {
-                continue; // bounce handling owns these
+            if (block instanceof SlimeBlock || block instanceof HoneyBlock || FullStopTags.landsAsBed(state)) {
+                continue; // bounce handling owns these (beds, and #fullstop:springy seats and cushions)
             }
             // A liquid met as a solid (oobleck struck hard) is never cracked, broken or pathed.
             if (net.camacraft.fullstop.common.physics.collision.CommonCollisionDetector.isLiquidBlock(state)) {
@@ -1084,14 +1083,14 @@ public class KineticBlockInteractions {
     /**
      * What breaking {@code state} in a crater costs (FullStop energy units), or -1 for a block a crater
      * leaves alone: air and anything without a collision shape (nothing landed on there), the blocks
-     * with their own reactions (slime, honey, beds, doors, gates, trapdoors, note blocks, buttons,
+     * with their own reactions (slime, honey, beds and #fullstop:springy, doors, gates, trapdoors, note blocks, buttons,
      * bells), a ship's hull, unbreakable blocks, and wherever a claim or a minigame host forbids it.
      */
     private static double craterCost(ServerLevel level, BlockPos pos, BlockState state, Entity entity) {
         if (state.isAir()) return -1;
         if (net.camacraft.fullstop.common.physics.collision.CommonCollisionDetector.isLiquidBlock(state)) return -1;
         Block block = state.getBlock();
-        if (block instanceof SlimeBlock || block instanceof HoneyBlock || block instanceof BedBlock
+        if (block instanceof SlimeBlock || block instanceof HoneyBlock || FullStopTags.landsAsBed(state)
                 || block instanceof DoorBlock || block instanceof TrapDoorBlock || block instanceof FenceGateBlock
                 || block instanceof NoteBlock || block instanceof ButtonBlock || block instanceof BellBlock) return -1;
         if (state.getCollisionShape(level, pos).isEmpty()) return -1;

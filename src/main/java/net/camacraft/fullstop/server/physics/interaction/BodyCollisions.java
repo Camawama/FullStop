@@ -344,7 +344,7 @@ public final class BodyCollisions {
      * client moves, FullStop's measure of it. The speed {@link #tick} picks its movers by, without the body.
      */
     private static double quickSpeed(Entity root, Int2ObjectOpenHashMap<Vec3> before) {
-        double speed = root.position().subtract(then(root, before)).length() * 20.0;
+        double speed = root.position().subtract(then(root, before)).length() * 20.0 / FullStopCapability.stretchOf(root);
         // only a player, or a vehicle with a rider, can be moved by a client (no rider: no controlling passenger)
         if ((root instanceof ServerPlayer || root.isVehicle()) && clientMoved(root)) {
             FullStopCapability cap = FullStopCapability.grabCapability(root);
@@ -387,13 +387,16 @@ public final class BodyCollisions {
         if (cap != null && cap.getIsDamageImmune()) return null;
 
         Vec3 move = root.position().subtract(then(root, before));
+        // the ticks' worth of movement it made this server tick (a lag-smoothing mod moves bodies further a tick): its
+        // path is the move, its speed the move over that many ticks
+        double stretch = FullStopCapability.stretchOf(root);
         double lastSpeed = cap != null ? cap.getCurrentWorldVelocity().length() : root.getDeltaMovement().length() * 20.0;
-        if (move.length() * 20.0 > lastSpeed * 3.0 + JUMP_MPS) return null;
+        if (move.length() * 20.0 / stretch > lastSpeed * 3.0 + JUMP_MPS) return null;
 
         boolean clientMoved = clientMoved(root);
         // A player's server position comes in its client's move packets, none, one or two a server
         // tick: the path it covered is this tick's move, its speed FullStop's per-client-tick measure.
-        Vec3 velocity = clientMoved && cap != null ? cap.getCurrentWorldVelocity() : move.scale(20.0);
+        Vec3 velocity = clientMoved && cap != null ? cap.getCurrentWorldVelocity() : move.scale(20.0 / stretch);
         GravityFrame frame = cap != null ? cap.getFrame() : FullStopCapability.currentFrame(root);
         // deltaMovement may be in a gravity frame (Gravity Unbound) and scaled by a size mod (Pehkui)
         Vec3 carried = clientMoved && cap != null ? velocity

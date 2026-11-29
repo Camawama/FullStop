@@ -196,7 +196,7 @@ public final class ProjectileCollisions {
     }
 
     /** A projectile in flight as this tick's pass sees it. */
-    private record Flying(Projectile p, Kind kind, AABB box, Vec3 move, double kg) {
+    private record Flying(Projectile p, Kind kind, AABB box, Vec3 move, double kg, double stretch) {
         AABB startBox() {
             return box.move(-move.x, -move.y, -move.z);
         }
@@ -210,9 +210,13 @@ public final class ProjectileCollisions {
             return p.position().subtract(move.scale(1.0 - t));
         }
 
-        /** Its velocity through this tick (m/s): projectiles move by exactly their velocity each tick. */
+        /**
+         * Its velocity through this tick (m/s): projectiles move by exactly their velocity each tick, and a lag-smoothing
+         * mod that ticks one again within the server tick ({@code stretch}: its ticks this server tick) moves it that
+         * many times as far.
+         */
         Vec3 velocity() {
-            return move.scale(20.0);
+            return move.scale(20.0 / stretch);
         }
     }
 
@@ -236,7 +240,8 @@ public final class ProjectileCollisions {
             if (kind == null) continue;
             Vec3 move = projectile.position().subtract(projectile.xOld, projectile.yOld, projectile.zOld);
             if (move.length() > MAX_MOVE) continue;
-            flying.put(projectile.getId(), new Flying(projectile, kind, projectile.getBoundingBox(), move, kg(projectile)));
+            flying.put(projectile.getId(), new Flying(projectile, kind, projectile.getBoundingBox(), move, kg(projectile),
+                    net.camacraft.fullstop.common.capability.FullStopCapability.stretchOf(projectile)));
             longestMove = Math.max(longestMove, move.length());
         }
         long now = level.getGameTime();

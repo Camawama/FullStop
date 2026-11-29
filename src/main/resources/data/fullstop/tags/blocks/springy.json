@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    {"id": "#create:seats", "required": false},
+    {"id": "#another_furniture:sofas", "required": false},
+    {"id": "#another_furniture:stools", "required": false},
+    {"id": "#another_furniture:tall_stools", "required": false},
+    {"id": "#quark:stools", "required": false}
+  ]
+}

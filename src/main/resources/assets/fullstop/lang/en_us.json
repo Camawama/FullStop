@@ -68,6 +68,7 @@
   "config.fullstop.server.spinNauseaTurns": "Spin Nausea Build-up (turns)",
   "config.fullstop.minimumFallDistance": "Minimum Fall Distance",
   "config.fullstop.fallCushionsHonoured": "Fall Cushions Honoured",
+  "config.fullstop.stretchedTicksFollowed": "Stretched Ticks Followed",
   "config.fullstop.limboLandingsHarmless": "Limbo Landings Harmless",
   "config.fullstop.configVersion": "Config Version (bookkeeping)",
   "config.fullstop.enableShipWeight": "Enable Ship Weight",

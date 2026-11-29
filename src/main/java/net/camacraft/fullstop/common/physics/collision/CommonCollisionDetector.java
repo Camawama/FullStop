@@ -15,7 +15,6 @@ import net.minecraft.tags.FluidTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.SlimeBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -331,7 +330,8 @@ public class CommonCollisionDetector {
                 } else {
                     typeHere = Collision.CollisionType.HONEY;
                 }
-            } else if (hitState.getBlock() instanceof BedBlock) {
+            } else if (net.camacraft.fullstop.common.physics.rules.FullStopTags.landsAsBed(hitState)) {
+                // beds, and seats, cushions, sofas and stools (#fullstop:springy)
                 typeHere = Collision.CollisionType.BED;
             } else {
                 typeHere = Collision.CollisionType.SOLID;

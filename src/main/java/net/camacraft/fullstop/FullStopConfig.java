@@ -103,6 +103,7 @@ public class FullStopConfig {
         public final ForgeConfigSpec.DoubleValue spinNauseaTurns;
         public final ForgeConfigSpec.DoubleValue minimumFallDistance;
         public final ForgeConfigSpec.BooleanValue fallCushionsHonoured;
+        public final ForgeConfigSpec.BooleanValue stretchedTicksFollowed;
         public final ForgeConfigSpec.BooleanValue enablePressureSimulation;
         public final ForgeConfigSpec.BooleanValue altitudePressureAffectsMobs;
         public final ForgeConfigSpec.IntValue highAltitudeStartLevel;
@@ -588,6 +589,15 @@ public class FullStopConfig {
                     .translation(key("fallCushionsHonoured"))
                     .comment("Default: true")
                     .define("fallCushionsHonoured", true);
+
+            this.stretchedTicksFollowed = builder
+                    .comment("A body a lag-smoothing mod moved several ticks' worth in one server tick (Smooth Movement on a lagging server:",
+                            "mobs, minecarts and falling blocks by its slowness factor, projectiles ticked again) is measured at its real",
+                            "speed, so a landing, a wall, a body or a ship hit costs what it costs at the game's pace. Off: the ground it",
+                            "covered in the server tick counts as one tick's, and every impact under lag is billed faster than it was.")
+                    .translation(key("stretchedTicksFollowed"))
+                    .comment("Default: true")
+                    .define("stretchedTicksFollowed", true);
 
             this.fallDamageMode = builder
                     .comment("How kinetic impact damage is computed.",

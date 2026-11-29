@@ -22,7 +22,6 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
@@ -163,7 +162,7 @@ public final class ShipEntityHits {
         ShipRef ship = contact.ship();
         BlockState hull = level.getBlockState(contact.pos());
         // springy and sticky hulls keep FullStop's bounce handling (and the plain landing push)
-        if (hull.isStickyBlock() || hull.getBlock() instanceof BedBlock) return Outcome.NONE;
+        if (hull.isStickyBlock() || net.camacraft.fullstop.common.physics.rules.FullStopTags.landsAsBed(hull)) return Outcome.NONE;
         Collision struck = new Collision(Collision.CollisionType.SOLID, List.of(hull), List.of(contact.pos()),
                 List.of(new BlockHitResult(contact.point(), Direction.UP, contact.pos(), false)));
 

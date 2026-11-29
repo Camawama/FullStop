@@ -257,6 +257,9 @@ public class KineticDamageCalculator {
                         if (state.is(FullStopTags.FRAGILE)) {
                             hardness = 0.05f;
                         }
+                        // a seat, cushion, sofa or stool (#fullstop:springy) is billed no harder than a bed (0.2): a
+                        // sneaking landing on one hurt as on wood (Create's seat), more than on stone
+                        if (hardness > 0.2f && state.is(FullStopTags.SPRINGY)) hardness = 0.2f;
                         if (hardness >= 0) {
                             totalHardness += hardness;
                         } else {

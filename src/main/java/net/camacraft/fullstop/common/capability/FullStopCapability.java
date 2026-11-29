@@ -58,6 +58,9 @@ public class FullStopCapability {
     private Vec3 currentPosition = Vec3.ZERO;
     private Vec3 previousPosition = Vec3.ZERO;
     private Vec3 acceleration = Vec3.ZERO;
+    // How many ticks' worth of movement this body made in this server tick (Camafy's TickStretch: a lag-smoothing
+    // mod moves bodies further per tick; 1 otherwise): its own motion is divided by it, set by tickVelocity.
+    private double motionStretch = 1.0;
     // World-space motion (m/s) a physics mod (Valkyrien Skies) imposed on the
     // entity this tick; removed from the measured velocity so ship rides don't
     // read as the entity's own kinetic energy. ZERO in a plain world.
@@ -876,6 +879,7 @@ public class FullStopCapability {
     private void tickVelocity(Entity entity, Vec3 position, @Nullable Vec3 clientVelocityMps,
                               boolean horizontalHit, boolean verticalHit, boolean onGround,
                               @Nullable Vec3 clientCarryMps, @Nullable Vec3 clientShoveMps) {
+        motionStretch = stretchOf(entity);
         if (firstTick) {
             currentPosition = position;
             previousPosition = currentPosition.subtract(entity.getDeltaMovement());
@@ -952,6 +956,11 @@ public class FullStopCapability {
         frameMotionMps = clientCarryMps != null ? clientCarryMps : ShipCompat.shipDragVelocityMps(entity);
         pushMps = clientShoveMps != null ? clientShoveMps : shipPushMps(entity);
         actualVelocity = actualVelocity.subtract(frameMotionMps).subtract(pushMps);
+        // Its own motion at its real speed: under lag Smooth Movement moves a mob, a minecart or a falling block its
+        // slowness factor's worth of ticks in one server tick (its velocity stays the real one), and every impact was
+        // billed that much faster (a pig's 10-block landing under 100 ms ticks: 9.1 against 6.23 at the game's pace).
+        // A ship's carry and shove are the ship's, never stretched.
+        if (motionStretch != 1.0) actualVelocity = actualVelocity.scale(1.0 / motionStretch);
         // A rider in one of a ship's seats moves only with its seat: VS puts it where the seat is every tick, so
         // all of its motion is the ship's. On a rotor that seat swings round at up to hundreds of m/s, and VS's
         // uneven physics steps made it read as a rider flying past the speed of sound and stopping dead, over and
@@ -1094,6 +1103,7 @@ public class FullStopCapability {
         // Same frame-motion correction as tickVelocity: the stopping force must be
         // measured relative to the ship the entity rides, not the world.
         Vec3 actualVelocity = currentPosition.subtract(previousPosition).scale(20).subtract(frameMotionMps).subtract(pushMps);
+        if (motionStretch != 1.0) actualVelocity = actualVelocity.scale(1.0 / motionStretch);
 
         // WORLD-axis components first: block faces are world-aligned whatever
         // frame the entity is in, so the flush-stop evidence (speed lost on a
@@ -1163,6 +1173,23 @@ public class FullStopCapability {
         );
 
         acceleration = velocityMps.subtract(prevVelocityMps);
+        // a stretched tick is that many ticks of real time: the change it brought is felt over all of them
+        if (motionStretch != 1.0) acceleration = acceleration.scale(1.0 / motionStretch);
+    }
+
+    /**
+     * How many ticks' worth of movement {@code entity} made in this server tick (Camafy's {@code TickStretch}: 1 unless
+     * a lag-smoothing mod moved it further), or 1 with {@code stretchedTicksFollowed} off or on a client.
+     */
+    public static double stretchOf(Entity entity) {
+        // nothing stretched this tick (no such mod, Camafy's patch off, the server on time): one static field read
+        if (!net.camacraft.camafy.physics.TickStretch.active() || entity.level().isClientSide) return 1.0;
+        if (!net.camacraft.fullstop.FullStopConfig.SERVER_SPEC.isLoaded()
+                || !net.camacraft.fullstop.FullStopConfig.SERVER.stretchedTicksFollowed.get()) {
+            return 1.0;
+        }
+        double stretch = net.camacraft.camafy.physics.TickStretch.of(entity);
+        return stretch > 1.0 && stretch < 64.0 ? stretch : 1.0;
     }
 
     /** The more extreme of the last two velocities on an axis — the speed just before an impact split across two ticks. */
