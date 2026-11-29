@@ -1,6 +1,14 @@
 # FullStop! Changelog
 
-## Unreleased (2.0.7)
+## Unreleased (2.0.8)
+
+### Fixed
+- **A ship sweeping plants no longer crashes a server with LuckPerms and Open Parties and Claims** (2026-11-29). A ship (or a body) that breaks a block with nobody to blame asks the protection mods through Forge's break event with FullStop's `[Full Stop]` fake player. Open Parties and Claims, for a claim whose owner is over the claim limit, asks the permissions mod whether that player is in admin mode, and LuckPerms answers from data it fills at login, which a fake player never has: "Capability has not been initialised", thrown out of the server tick (a glowstone ship carried with the physgun over claimed vegetation stopped the server). A check that throws now leaves the block standing, and the first such failure is logged once.
+
+### Changed
+- **Vanilla Backport's cushions are bouncy like beds** (2026-11-29). A cushion is an entity sitting on a block (`minecraft:cushion`), so the block tag `#fullstop:springy` could not name it: a landing on the top of a block with an entity of the new entity tag `#fullstop:springy` on it (the cushion, optional) lands as on a bed: no landing damage unless the body sneaks, and the bed's bounce. The entity lookup is made only for a landing on a block's top that is not already a bed, slime, honey or liquid.
+
+## 2.0.7
 
 ### Fixed
 - **Impacts under server lag cost what they cost at the game's pace** (2026-11-28). A lag-smoothing mod moves a body further in one server tick while the server is behind (Smooth Movement on a lagging server moves mobs, minecarts and falling blocks by its slowness factor and ticks projectiles again), and FullStop measures a body's speed from where it was a tick ago: every landing, wall, ceiling, body and ship hit under lag was billed that many times faster than the body went (a pig's 10-block landing, every tick held 100 ms: 9.1 to 9.2 health with Smooth Movement, 6.23 without it or without lag). A body's own motion is now divided by the ticks' worth it made in that server tick (Camafy 0.1.134's `physics.TickStretch`), in FullStop's measure of every body (landings, walls, ceilings, block cracking, ship hits, the felt g-force) and in the mid-air passes that measure motion themselves (bodies meeting, projectiles meeting); a ship's carry is the ship's and is not divided. Without such a mod, with Camafy's patch `smooth_movement_tick_rate` off, or while the server keeps its pace, the stretch is 1 and costs one static field read a body a tick. Switch `stretchedTicksFollowed` (Kinetic Damage settings, on). Camafy floor 0.1.134.

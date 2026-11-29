@@ -47,6 +47,20 @@ public final class FullStopTags {
         return state.getBlock() instanceof net.minecraft.world.level.block.BedBlock || state.is(SPRINGY);
     }
 
+    /**
+     * Entities a body lands on as on a bed (2.0.8): Vanilla Backport's cushions ({@code minecraft:cushion}), which sit
+     * on top of a block. A landing on a block's top with one of them on it is a {@code BED} collision.
+     */
+    public static final TagKey<EntityType<?>> SPRINGY_ENTITIES = entityTag("springy");
+
+    /** Whether an entity of {@link #SPRINGY_ENTITIES} sits on top of the block at {@code pos}. */
+    public static boolean springyEntityOn(net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos) {
+        net.minecraft.world.phys.AABB top = new net.minecraft.world.phys.AABB(pos.getX(), pos.getY() + 0.5, pos.getZ(),
+                pos.getX() + 1, pos.getY() + 1.75, pos.getZ() + 1);
+        return !level.getEntities((net.minecraft.world.entity.Entity) null, top,
+                e -> e.getType().is(SPRINGY_ENTITIES)).isEmpty();
+    }
+
     /** Blocks that absorb most of an impact (hay). Damage is multiplied by 0.3. */
     public static final TagKey<Block> SOFT_LANDING = blockTag("soft_landing");
 

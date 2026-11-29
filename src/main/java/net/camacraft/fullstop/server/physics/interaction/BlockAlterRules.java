@@ -89,8 +89,23 @@ public final class BlockAlterRules {
         if (breaker == null) {
             breaker = fakeBreaker(level, cause);
         }
-        return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, breaker));
+        try {
+            return !MinecraftForge.EVENT_BUS.post(new BlockEvent.BreakEvent(level, pos, state, breaker));
+        } catch (RuntimeException e) {
+            // A protection mod that asks a permissions mod about the fake player can throw: LuckPerms keeps a player's
+            // data in a capability filled at login, which a fake player never has ("Capability has not been
+            // initialised", reached through Open Parties and Claims' over-the-limit check). The block stays.
+            if (!warnedBreakEventFailure) {
+                warnedBreakEventFailure = true;
+                LOGGER.warn("[Full Stop] a block break check by {} threw; the block is left standing (logged once)",
+                        breaker.getGameProfile().getName(), e);
+            }
+            return false;
+        }
     }
+
+    private static boolean warnedBreakEventFailure;
+    private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     /** The {@code [Full Stop]} fake player, empty-handed, at {@code cause}'s position when given. */
     public static FakePlayer fakeBreaker(ServerLevel level, @Nullable Entity cause) {

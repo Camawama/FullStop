@@ -333,6 +333,10 @@ public class CommonCollisionDetector {
             } else if (net.camacraft.fullstop.common.physics.rules.FullStopTags.landsAsBed(hitState)) {
                 // beds, and seats, cushions, sofas and stools (#fullstop:springy)
                 typeHere = Collision.CollisionType.BED;
+            } else if (frame.isFloorFace(hitFace)
+                    && net.camacraft.fullstop.common.physics.rules.FullStopTags.springyEntityOn(level, hitPos)) {
+                // a cushion (Vanilla Backport's entity) on top of the block
+                typeHere = Collision.CollisionType.BED;
             } else {
                 typeHere = Collision.CollisionType.SOLID;
             }
