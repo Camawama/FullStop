@@ -144,6 +144,11 @@ public final class FullStopDamageSources {
         return new VelocityDisplay(String.format("(at %.2f m/s)", impactSpeedMps), base.color());
     }
 
+    /** " (going X m/s)" in the speed's colour, for another source's death message ({@link ImpactDeaths}); empty with deathMessageAppend off. */
+    public static Component speedSuffix(double speedMps) {
+        return velocitySuffix(velocityDisplay(speedMps));
+    }
+
     /** Empty when the deathMessageAppend config is off. */
     private static Component velocitySuffix(VelocityDisplay display) {
         if (!SERVER.deathMessageAppend.get()) {

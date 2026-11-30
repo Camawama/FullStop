@@ -166,6 +166,64 @@ public final class ShipFallWeightTests {
                 });
     }
 
+    /**
+     * {@code /fullstop ship weight <ship> off} ({@link net.camacraft.fullstop.server.physics.ship.ShipWeightSwitch}): a pinned
+     * raft with a player seated on it carries the rider's weight; switched off it carries none, switched on again it does.
+     */
+    @GameTest(template = FLAT, timeoutTicks = TIMEOUT, batch = BATCH_ON)
+    public static void aShipWithItsWeightSwitchedOffCarriesNoneOfItsRidersWeight(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos a = lane(helper, 2);
+        Rig raft = Rig.build(helper, fillSet(level, a.offset(-1, 4, -1), a.offset(1, 4, 1), Blocks.OAK_PLANKS.defaultBlockState()),
+                Blocks.OAK_PLANKS, false);
+        if (raft == null) return;
+        helper.onEachTick(raft::record);
+        long id = raft.ship.getId();
+        ServerPlayer rider = FakePlayerFactory.get(level, new GameProfile(
+                UUID.nameUUIDFromBytes("fullstop-weight-switch-rider".getBytes()), "[FS weight switch rider]"));
+        long[] offAt = {-1};
+        helper.startSequence()
+                .thenWaitUntil(raft::demandReady)
+                .thenExecute(() -> {
+                    Vec3 at = new Vec3(a.getX() - 0.5, a.getY() + 5.0, a.getZ() - 0.5);
+                    Vec3 inShip = raft.ref.toShip(at);
+                    helper.assertTrue(inShip != null, "the raft isn't resolved");
+                    org.valkyrienskies.mod.common.entity.ShipMountingEntity seat =
+                            org.valkyrienskies.mod.common.ValkyrienSkiesMod.SHIP_MOUNTING_ENTITY_TYPE.create(level);
+                    helper.assertTrue(seat != null, "no VS seat");
+                    seat.moveTo(inShip.x, inShip.y, inShip.z, 0.0f, 0.0f);
+                    level.addFreshEntity(seat);
+                    rider.moveTo(at.x, at.y, at.z, 0.0f, 0.0f);
+                    List<ServerPlayer> players = ShipCollisionTests.playerList(level);
+                    if (!players.contains(rider)) players.add(rider);
+                    if (!level.players().contains(rider)) level.players().add(rider);
+                    helper.assertTrue(rider.startRiding(seat, true), "the player wouldn't sit in the VS seat");
+                })
+                .thenWaitUntil(() -> helper.assertTrue(net.camacraft.fullstop.server.physics.ship.ShipWeightHandler.lastWeight(id) != null,
+                        "the raft doesn't carry its seated rider's weight with its weight on"))
+                .thenExecute(() -> {
+                    helper.assertTrue(net.camacraft.fullstop.server.physics.ship.ShipWeightSwitch.set(level, id, false), "the switch didn't change");
+                    offAt[0] = level.getGameTime();
+                })
+                .thenWaitUntil(() -> helper.assertTrue(level.getGameTime() - offAt[0] >= 5, "waiting"))
+                .thenExecute(() -> {
+                    helper.assertTrue(!net.camacraft.fullstop.server.physics.ship.ShipWeightSwitch.weighs(level, id), "the ship still weighs");
+                    double[] w = net.camacraft.fullstop.server.physics.ship.ShipWeightHandler.lastWeight(id);
+                    helper.assertTrue(w == null, "with its weight off the raft carries " + (w == null ? 0 : Math.round(w[0])) + " N");
+                    net.camacraft.fullstop.server.physics.ship.ShipWeightSwitch.set(level, id, true);
+                })
+                .thenWaitUntil(() -> helper.assertTrue(net.camacraft.fullstop.server.physics.ship.ShipWeightHandler.lastWeight(id) != null,
+                        "the raft doesn't carry its rider's weight again with its weight back on"))
+                .thenExecute(() -> {
+                    rider.stopRiding();
+                    ShipCollisionTests.playerList(level).remove(rider);
+                    level.players().remove(rider);
+                    raft.pin();
+                    report("a ship's weight switched off and on", "seated weight gone with the switch off, back with it on");
+                    helper.succeed();
+                });
+    }
+
     private static double average(double[] sum) {
         return sum[1] > 0 ? sum[0] / sum[1] : 0.0;
     }

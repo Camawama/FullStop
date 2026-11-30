@@ -307,6 +307,13 @@ public class FullStopCapability {
     private long damageCooldownUntilTick = Long.MIN_VALUE;
     private double recentAppliedDamage = 0.0;
 
+    // The last hard stop and the last fast move measured (game time, m/s): a death a damaging block deals just after
+    // carries that speed in its message (server/physics/damage/ImpactDeaths).
+    private long impactSpeedTime = Long.MIN_VALUE / 2;
+    private double impactSpeedMps;
+    private long motionSpeedTime = Long.MIN_VALUE / 2;
+    private double motionSpeedMps;
+
     // Ship weight: the landing impulse already delivered to a ship for the
     // impact on cooldown - the same top-up as damage, so a two-tick landing
     // pushes the deck once, by its full momentum.
@@ -1766,6 +1773,36 @@ public class FullStopCapability {
      */
     public double getRecentAppliedDamage(long currentTick) {
         return isDamageOnCooldown(currentTick) ? recentAppliedDamage : 0.0;
+    }
+
+    /**
+     * A hard stop at {@code mps} (the speed carried into it) at game time {@code gameTime}: kept for {@code window}
+     * ticks, the fastest within them.
+     */
+    public void noteImpactSpeed(long gameTime, double mps, int window) {
+        if (gameTime - impactSpeedTime > window || mps > impactSpeedMps) {
+            impactSpeedTime = gameTime;
+            impactSpeedMps = mps;
+        }
+    }
+
+    /** The body moved at {@code mps} on the tick of game time {@code gameTime}. */
+    public void noteMotionSpeed(long gameTime, double mps) {
+        motionSpeedTime = gameTime;
+        motionSpeedMps = mps;
+    }
+
+    /**
+     * The speed a death at {@code gameTime} came in at: a hard stop within {@code impactWindow} ticks, else a move
+     * within {@code motionWindow} ticks (a hit on the very tick the body met the block, before the stop was measured);
+     * 0 when neither.
+     */
+    public double deathSpeedAt(long gameTime, int impactWindow, int motionWindow) {
+        long sinceImpact = gameTime - impactSpeedTime;
+        double impact = sinceImpact >= 0 && sinceImpact <= impactWindow ? impactSpeedMps : 0.0;
+        long sinceMotion = gameTime - motionSpeedTime;
+        double motion = sinceMotion >= 0 && sinceMotion <= motionWindow ? motionSpeedMps : 0.0;
+        return Math.max(impact, motion);
     }
 
     /** Newton-seconds already pushed into a ship for the landing on cooldown, or 0 once it lapsed. */

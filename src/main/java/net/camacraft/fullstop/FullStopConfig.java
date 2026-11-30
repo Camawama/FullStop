@@ -82,6 +82,14 @@ public class FullStopConfig {
         public final ForgeConfigSpec.DoubleValue kineticDamageMultiplier;
         public final ForgeConfigSpec.BooleanValue hardnessAffectsDamage;
         public final ForgeConfigSpec.DoubleValue minimumSolidImpactDamage;
+        // a landing's curve (KineticDamageCalculator.fallExceedance)
+        public final ForgeConfigSpec.EnumValue<FallCurve> fallCurve;
+        public final ForgeConfigSpec.DoubleValue safeFallDistance;
+        public final ForgeConfigSpec.DoubleValue minimumFallDamage;
+        // thrown and dropped items cracking and breaking glass (server/physics/interaction/ThrownItemImpacts)
+        public final ForgeConfigSpec.BooleanValue thrownItemsBreakGlass;
+        public final ForgeConfigSpec.DoubleValue thrownItemGlassBreakJoules;
+        public final ForgeConfigSpec.IntValue thrownItemGlassCrackSeconds;
         public final ForgeConfigSpec.DoubleValue bellyFlopFactor;
         public final ForgeConfigSpec.BooleanValue sprintingBellyFlops;
         public final ForgeConfigSpec.IntValue crackHealSeconds;
@@ -628,6 +636,62 @@ public class FullStopConfig {
                     .translation(key("minimumSolidImpactDamage"))
                     .comment("Default: 2.0")
                     .defineInRange("minimumSolidImpactDamage", 2.0, 0.0, 100.0);
+
+            this.fallCurve = builder
+                    .comment("KINETIC mode: how a landing (an impact along gravity: a fall, a body thrown or slammed down) is billed.",
+                            "VANILLA: the impact speed is read as the height of the vanilla fall that lands at that speed, and the landing costs",
+                            "one point for every block of that height past safeFallDistance (Jump Boost adds its level, as in vanilla), times the",
+                            "hardness of what was landed on (hardnessAffectsDamage), at least minimumFallDamage, then kineticDamageMultiplier.",
+                            "Onto stone a player's 4-block fall costs 1, 5 blocks 2, 6 blocks 3, 10 blocks 7 and 20 blocks 16, as vanilla's",
+                            "(distance - 3) does; a body moving down faster than it could fall (thrown, slammed) is billed for the height that speed needs.",
+                            "LINEAR: the m/s past velocityDamageThresholdVertical (or minimumFallDistance's speed) times the hardness, at least",
+                            "minimumSolidImpactDamage: Full Stop 2.0.8 and before (a player's 3-block fall and a jump off a 2-block ledge cost 2).",
+                            "Ceilings, walls, VANILLA_PARITY mode and zero gravity are not changed by this.")
+                    .translation(key("fallCurve"))
+                    .comment("Default: VANILLA")
+                    .defineEnum("fallCurve", FallCurve.VANILLA);
+
+            this.safeFallDistance = builder
+                    .comment("fallCurve VANILLA: falls up to this many blocks never hurt. Vanilla's is 3; a player lands a little faster than",
+                            "the height it fell (the speed of its landing tick), so 3.5 keeps every 3-block fall and a jump off a 2-block",
+                            "ledge free and lets damage start at 3.5 to 4 blocks.")
+                    .translation(key("safeFallDistance"))
+                    .comment("Default: 3.5")
+                    .defineInRange("safeFallDistance", 3.5, 0.0, 256.0);
+
+            this.minimumFallDamage = builder
+                    .comment("fallCurve VANILLA: the least a landing past safeFallDistance on a solid block costs (vanilla's smallest fall",
+                            "damage is 1, half a heart). 0 = none (then a landing on a soft block just past the safe height can cost nothing).")
+                    .translation(key("minimumFallDamage"))
+                    .comment("Default: 1.0")
+                    .defineInRange("minimumFallDamage", 1.0, 0.0, 100.0);
+
+            this.thrownItemsBreakGlass = builder
+                    .comment("A thrown or dropped item that hits glass (#fullstop:thrown_item_breakable: #forge:glass, #forge:glass_panes,",
+                            "vanilla's glass, stained and tinted glass and panes) at 8 m/s or more cracks it, or breaks it when its energy",
+                            "(half its stack's weight times its speed into the glass squared) reaches thrownItemGlassBreakJoules. Cracks add up",
+                            "and fade. A break is the thrower's: claims and protection mods are asked with the thrower (Forge's break event), a",
+                            "minigame's no-change regions refuse it, and an item nobody threw needs mob griefing. Glass drops nothing without",
+                            "silk touch, as when a fist breaks it. Only kineticBlockBreaking on.")
+                    .translation(key("thrownItemsBreakGlass"))
+                    .comment("Default: true")
+                    .define("thrownItemsBreakGlass", true);
+
+            this.thrownItemGlassBreakJoules = builder
+                    .comment("The energy (joules: half the stack's kg times the m/s into the glass squared) at which a thrown item breaks",
+                            "glass in one hit; from 15% of it a hit cracks the glass. Weights are Camafy's (config/camafy-weight.toml): a block",
+                            "of gold weighs 19.3 kg, so a full Better Toss throw (26 m/s, 6500 J) breaks a pane and a half charge (16 m/s,",
+                            "2500 J) cracks it; an iron block (7.9 kg) thrown hard cracks it; a gold ingot (2.1 kg, 720 J) or a feather does nothing.")
+                    .translation(key("thrownItemGlassBreakJoules"))
+                    .comment("Default: 5000.0")
+                    .defineInRange("thrownItemGlassBreakJoules", 5000.0, 1.0, 1.0e9);
+
+            this.thrownItemGlassCrackSeconds = builder
+                    .comment("How long a crack a thrown item made stays before it starts to fade (it then fades over twice as long); a",
+                            "hit while it shows adds to it, and a crack that reaches the whole break energy breaks the glass.")
+                    .translation(key("thrownItemGlassCrackSeconds"))
+                    .comment("Default: 5")
+                    .defineInRange("thrownItemGlassCrackSeconds", 5, 0, 3600);
 
             this.bellyFlopFactor = builder
                     .comment("A belly flop (a body plunging into water in the swim pose - a crawl or a prone carried into the fall - or sprinting) is stopped by the water like a floor: the whole entry speed counts as for a solid landing, times this.",
@@ -2301,5 +2365,13 @@ public class FullStopConfig {
         KINETIC,
         /** Impacts deal what vanilla would for the equivalent fall distance. */
         VANILLA_PARITY
+    }
+
+    /** How a KINETIC landing is billed ({@code fallCurve}). */
+    public enum FallCurve {
+        /** The height of the vanilla fall that lands at the impact speed, past safeFallDistance, a point a block. */
+        VANILLA,
+        /** The m/s past the vertical threshold (Full Stop 2.0.8 and before). */
+        LINEAR
     }
 }

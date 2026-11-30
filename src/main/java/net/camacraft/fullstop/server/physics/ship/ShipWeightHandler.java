@@ -105,6 +105,11 @@ public final class ShipWeightHandler {
      * bounds only weighs on one.
      */
     static void process(ServerLevel level, ShipRef ship, ShipTracker.State state, AABB shipBox, List<Entity> nearby, Set<Integer> weighed) {
+        // a ship whose weight staff switched off (/fullstop ship weight): nothing on it weighs on it
+        if (!ShipWeightSwitch.weighs(level, ship.id())) {
+            clear(level, ship);
+            return;
+        }
         AABB query = weightQueryBox(shipBox);
         long now = level.getGameTime();
 
@@ -314,6 +319,7 @@ public final class ShipWeightHandler {
 
         ShipRef ship = ShipEntities.shipUnderfoot(entity);
         if (ship == null || Gravity.ridesShipField(entity)) return; // pushing off in the ship's own field: see process
+        if (!ShipWeightSwitch.weighs(level, ship.id())) return;
         double kg = stackWeightKg(entity);
         if (kg < SERVER.minPhysicsWeightKg.get()) return;
 

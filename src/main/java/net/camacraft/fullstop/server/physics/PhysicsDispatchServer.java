@@ -76,6 +76,8 @@ public class PhysicsDispatchServer {
             // Keeps persistent ice-crack overlays alive (clients purge unrefreshed
             // destruction progress) and heals expired ones.
             KineticBlockInteractions.tickCracks(level);
+            // cracks thrown items left in glass fade (nothing while there are none)
+            net.camacraft.fullstop.server.physics.interaction.ThrownItemImpacts.tick(level);
 
             // Bodies and projectiles meeting in mid-air (Entity / Projectile Collisions). Before each
             // entity's own measurement below: a body stopped where it met another is measured from there.
@@ -345,6 +347,8 @@ public class PhysicsDispatchServer {
         if (fullstop.getPreImpactScaledVelocity().lengthSqr() < MIN_PROCESS_SPEED_SQR) {
             return;
         }
+        // hard stops and fast moves, for the speed in a death message a damaging block deals just after (ImpactDeaths)
+        net.camacraft.fullstop.server.physics.damage.ImpactDeaths.note(entity, fullstop);
 
         boolean blocksFree = !PhysicsAspect.BLOCKS.in(claims);
         boolean impactFree = !PhysicsAspect.IMPACT.in(claims);

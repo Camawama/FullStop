@@ -40,6 +40,12 @@ public final class FullStopTags {
     public static final TagKey<Block> SPRINGY = blockTag("springy");
 
     /**
+     * Blocks a thrown or dropped item cracks and breaks when it hits them hard enough (2.0.9, {@code thrownItemsBreakGlass}):
+     * glass ({@code #forge:glass}, {@code #forge:glass_panes}, vanilla's glass, stained and tinted glass and panes).
+     */
+    public static final TagKey<Block> THROWN_ITEM_BREAKABLE = blockTag("thrown_item_breakable");
+
+    /**
      * Whether a body lands on {@code state} as on a bed: a bed, or a block of {@link #SPRINGY}. Such a block is the
      * bounce's, never cracked, broken or cratered by the body that lands on it.
      */

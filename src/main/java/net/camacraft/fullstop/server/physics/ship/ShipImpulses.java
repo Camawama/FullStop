@@ -79,7 +79,7 @@ public final class ShipImpulses {
         if (shipHit < 0) return;
         BlockPos shipPos = collision.impactedPositions.get(shipHit);
         ShipRef ship = Ships.managing(level, shipPos);
-        if (ship == null) return;
+        if (ship == null || !ShipWeightSwitch.weighs(level, ship.id())) return;
 
         double kg = ShipWeightHandler.stackWeightKg(entity);
         if (kg < SERVER.minPhysicsWeightKg.get()) return;

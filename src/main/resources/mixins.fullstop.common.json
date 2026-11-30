@@ -40,7 +40,9 @@
     "ItemEntityBounceMixin",
     "LivingEntitySlimeFlightMixin",
     "LivingEntityGlideMixin",
-    "EntityMovementBlockInvoker"
+    "EntityMovementBlockInvoker",
+    "CombatTrackerImpactSpeedMixin",
+    "ItemEntityGlassMixin"
   ],
   "injectors": {
     "defaultRequire": 1

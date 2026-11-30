@@ -298,7 +298,7 @@ public class KineticBlockInteractions {
      * can never fight a real breaker's overlay — and unlike an entity id, it
      * keeps the crack alive when the entity that made it leaves.
      */
-    private static int crackOverlayId(BlockPos pos) {
+    static int crackOverlayId(BlockPos pos) {
         return -(Math.abs(pos.hashCode() % 0x3FFFFF00) + 1);
     }
 

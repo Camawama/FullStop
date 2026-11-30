@@ -96,11 +96,13 @@ public class KineticDamageCalculator {
         }
 
         boolean vanillaParity = SERVER.fallDamageMode.get() == FullStopConfig.FallDamageMode.VANILLA_PARITY;
+        // KINETIC landings on vanilla's fall curve (fallCurve VANILLA): a fall along gravity only
+        boolean curveLanding = !vanillaParity && isFall && vanillaFallCurve();
 
         // Vanilla subtracts Jump Boost levels from the effective fall distance (not in zero
         // gravity, where nothing falls).
         double jumpBonus = 0;
-        if (vanillaParity && !weightless && entity instanceof LivingEntity living) {
+        if ((vanillaParity || curveLanding) && !weightless && entity instanceof LivingEntity living) {
             jumpBonus = VanillaFall.jumpBoostBonus(living);
         }
 
@@ -122,10 +124,20 @@ public class KineticDamageCalculator {
             horizontalExceedance = (!blockImpact || horizontalEvidence)
                     ? Math.max(fullstop.getHorizontalStoppingForce() - SERVER.velocityDamageThresholdHorizontal.get(), 0)
                     : 0;
-            verticalExceedance = (!blockImpact || verticalEvidence)
-                    ? Math.max(fullstop.getVerticalStoppingForce()
-                            - (weightless ? SERVER.velocityDamageThresholdHorizontal.get() : verticalThresholdMps()), 0)
-                    : 0;
+            if (curveLanding) {
+                // A landing costs what vanilla charges for the fall that lands at this speed, past safeFallDistance: a
+                // point a block. On the linear curve below a player's 3-block fall (it lands at 13.0 m/s, the speed of
+                // its landing tick) and a jump off a 2-block ledge (13.0) were past the 12.77 threshold and cost the
+                // solid floor's 2, and 5 to 10-block falls about half again what vanilla's do.
+                verticalExceedance = (!blockImpact || verticalEvidence)
+                        ? fallExceedance(fullstop.getVerticalStoppingForce(), jumpBonus)
+                        : 0;
+            } else {
+                verticalExceedance = (!blockImpact || verticalEvidence)
+                        ? Math.max(fullstop.getVerticalStoppingForce()
+                                - (weightless ? SERVER.velocityDamageThresholdHorizontal.get() : verticalThresholdMps()), 0)
+                        : 0;
+            }
         }
 
         // A belly flop: a body plunging into water flat (the swim pose, a crawl or a prone carried into the fall, or
@@ -137,6 +149,7 @@ public class KineticDamageCalculator {
             double entryMps = Math.max(0.0, -fullstop.getFrame().vertical(fullstop.getPreImpactWorldVelocity()));
             double entryExceedance = vanillaParity
                     ? Math.max(VanillaFall.equivalentFallDistance(entryMps) - VanillaFall.SAFE_FALL_DISTANCE - jumpBonus, 0)
+                    : curveLanding ? fallExceedance(entryMps, jumpBonus)
                     : Math.max(entryMps - (weightless ? SERVER.velocityDamageThresholdHorizontal.get() : verticalThresholdMps()), 0);
             verticalExceedance = Math.max(verticalExceedance, entryExceedance);
         }
@@ -171,8 +184,28 @@ public class KineticDamageCalculator {
 
         if (damage <= 0) return 0;
 
+        // a landing on the fall curve has the fall's own floor (vanilla's least fall damage), a wall the solid one
+        double floor = curveLanding && verticalExceedance >= horizontalExceedance
+                ? SERVER.minimumFallDamage.get() : SERVER.minimumSolidImpactDamage.get();
         return finishDamage(entity, damage, isDownwardImpact, collision.blockStates,
-                collision.collisionType == Collision.CollisionType.SOLID, vanillaParity);
+                collision.collisionType == Collision.CollisionType.SOLID, vanillaParity, floor);
+    }
+
+    /** Whether KINETIC landings take vanilla's fall curve ({@code fallCurve} VANILLA) rather than the linear one. */
+    public static boolean vanillaFallCurve() {
+        return SERVER.fallDamageMode.get() == FullStopConfig.FallDamageMode.KINETIC
+                && SERVER.fallCurve.get() == FullStopConfig.FallCurve.VANILLA;
+    }
+
+    /**
+     * {@code fallCurve} VANILLA: the damage points of a landing at {@code impactMps} before the hardness of what was
+     * landed on, the floor and kineticDamageMultiplier: the height of the vanilla fall that lands at that speed
+     * ({@link VanillaFall#equivalentFallDistance}) past {@code safeFallDistance} and Jump Boost's allowance, a point a
+     * block; 0 at or under it. A player lands at the speed of its landing tick: 13.0 m/s from 3 blocks (3.3 blocks'
+     * worth), 14.3 from 3.5 and 4 (4.1), 16.9 from 5 (5.7), 22.8 from 10 (10.8), 30.1 from 20 (20.3).
+     */
+    public static double fallExceedance(double impactMps, double jumpBonus) {
+        return Math.max(VanillaFall.equivalentFallDistance(impactMps) - SERVER.safeFallDistance.get() - jumpBonus, 0.0);
     }
 
     /**
@@ -197,7 +230,7 @@ public class KineticDamageCalculator {
             damage = Math.max(lostMps - threshold, 0);
         }
         if (damage <= 0) return 0;
-        return finishDamage(victim, damage, false, struck, true, vanillaParity);
+        return finishDamage(victim, damage, false, struck, true, vanillaParity, SERVER.minimumSolidImpactDamage.get());
     }
 
     /**
@@ -206,7 +239,8 @@ public class KineticDamageCalculator {
      * kineticDamageMultiplier.
      */
     private static double finishDamage(Entity entity, double damage, boolean isDownwardImpact,
-                                       List<BlockState> blockStates, boolean solid, boolean vanillaParity) {
+                                       List<BlockState> blockStates, boolean solid, boolean vanillaParity,
+                                       double minimumSolid) {
         boolean hitWater = false;
         for (BlockState state : blockStates) {
             if (state.is(Blocks.WATER)) {
@@ -282,8 +316,7 @@ public class KineticDamageCalculator {
             // Crossing the speed threshold on a solid impact always costs at least
             // the configured floor, even when soft/weak blocks would shrink it to a
             // scratch — landing spot choice should matter, but a real overspeed
-            // landing is never free.
-            double minimumSolid = SERVER.minimumSolidImpactDamage.get();
+            // landing is never free. (A landing on the fall curve: minimumFallDamage, passed in.)
             if (solid && damage > 0 && minimumSolid > 0) {
                 damage = Math.max(damage, minimumSolid);
             }

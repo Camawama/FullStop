@@ -382,18 +382,21 @@ public final class PointedBlocks {
         boolean fall = vertical && frame.vertical(tip) > 0.0 && !cap.isWeightless();
         double amount = damage(rule, speed, vertical, cap.isWeightless(), 0.0);
         boolean upward = vertical && frame.vertical(tip) < 0.0;
+        // the block's own damage right after (Supplementaries' spikes' 3) carries this speed in a death message too
+        net.camacraft.fullstop.server.physics.damage.ImpactDeaths.noteHit(entity, speed);
         float dealt = DamageMitigation.applyArmorReduction(living, (float) amount, fall, upward, fall);
         if (dealt < 1.0f) return;
         living.hurt(source(entity, rule, speed, fall), dealt);
     }
 
-    /** The damage source of a hit into a point: the rule's damage type, else Full Stop's kinetic one. */
+    /**
+     * The damage source of a hit into a point: the rule's damage type (Full Stop's kinetic one when it has none or its
+     * mod is missing), with the speed in its death message, as a point met by a landing or a ram has
+     * ({@code KineticDamageCalculator}). Before, a body that fell into Supplementaries' spikes and died of this hit read
+     * "was impaled on a spike" with no speed: the source was the plain damage type.
+     */
     public static DamageSource source(Entity entity, Rule rule, double speed, boolean fall) {
-        ResourceKey<DamageType> key = rule.damageType();
-        if (key != null) {
-            Holder<DamageType> type = entity.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolder(key).orElse(null);
-            if (type != null) return new DamageSource(type);
-        }
-        return FullStopDamageSources.kineticSelf(entity, FullStopDamageSources.velocityDisplay(speed), fall, false, fall, null, false);
+        return FullStopDamageSources.kineticSelf(entity, FullStopDamageSources.velocityDisplay(speed), fall, false, fall,
+                rule.damageType(), false);
     }
 }

@@ -1,0 +1,24 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:on_fire",
+    "minecraft:in_wall",
+    "minecraft:cramming",
+    "minecraft:drown",
+    "minecraft:dry_out",
+    "minecraft:starve",
+    "minecraft:wither",
+    "minecraft:magic",
+    "minecraft:indirect_magic",
+    "minecraft:freeze",
+    "minecraft:out_of_world",
+    "minecraft:outside_border",
+    "minecraft:generic_kill",
+    "minecraft:generic",
+    "minecraft:lightning_bolt",
+    "minecraft:bad_respawn_point",
+    "fullstop:pressure",
+    "fullstop:atmosphere",
+    "fullstop:water_wheel_drown"
+  ]
+}
