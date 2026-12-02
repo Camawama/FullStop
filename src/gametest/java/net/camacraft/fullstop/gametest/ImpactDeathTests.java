@@ -38,9 +38,10 @@ import java.util.function.Function;
 
 /**
  * A death a damaging block dealt to a body that had just slammed into it carries the slam's speed, as Full Stop's own
- * impact deaths do (2.0.9, {@code server.physics.damage.ImpactDeaths}): villagers with 1 health dropped onto magma, run
- * into a cactus at 9 m/s (under the wall damage threshold, so the cactus kills), and the controls: a slow walk into the
- * cactus, and a fast landing followed by a death of another kind ({@code /kill}, burning, a zombie's blow). And the
+ * impact deaths do (2.0.9, {@code server.physics.damage.ImpactDeaths}; only contact damage, {@code #fullstop:impact_speed},
+ * since 2.0.10): villagers with 1 health run into a cactus at 9 m/s (under the wall damage threshold, so the cactus
+ * kills), and the controls: a drop onto magma, a slow walk into the cactus, and a fast landing followed by a death of
+ * another kind ({@code /kill}, burning, a fire, lava, a zombie's blow) or by a cactus's prick. And the
  * pointed blocks' own hit (Supplementaries' spikes met from inside their block) names its speed. Each death's message is
  * read as it is made ({@code LivingDeathEvent}: the combat tracker's message). Opt-in:
  * {@code gradlew runGameTestServer -PshipTests -PtestOnly=ImpactDeathTests}.
@@ -72,14 +73,39 @@ public final class ImpactDeathTests {
         });
     }
 
-    /** Dropped 4 blocks onto magma (13 m/s: under the safe height, so the landing costs nothing): magma's hit kills. */
+    /**
+     * Dropped 4 blocks onto magma (13 m/s): magma's hit kills, and heat names no speed (2.0.10; 2.0.9 said "discovered
+     * the floor was lava (going 13.03 m/s)").
+     */
     @GameTest(template = FLAT, batch = BATCH, timeoutTicks = TIMEOUT)
-    public static void aVillagerDroppedOntoMagmaDiesAtItsSpeed(GameTestHelper helper) {
+    public static void aVillagerDroppedOntoMagmaDiesWithoutASpeed(GameTestHelper helper) {
         dies(helper, 0, Blocks.MAGMA_BLOCK, 4.0, Vec3.ZERO, null, (message, speed) -> {
-            if (speed == null) return "no speed in \"" + message.getString() + "\"";
             if (!key(message).equals("death.attack.hotFloor")) return "not magma's message: " + key(message);
-            return speed >= 11.0 && speed <= 15.0 ? null : "the speed shown is " + speed;
+            return speed == null ? null : "magma shows a speed: \"" + message.getString() + "\"";
         });
+    }
+
+    /** A fast landing followed by a fire's hit ("went up in flames": a fire block, a campfire): no speed. */
+    @GameTest(template = FLAT, batch = BATCH, timeoutTicks = TIMEOUT)
+    public static void aFireJustAfterALandingShowsNoSpeed(GameTestHelper helper) {
+        dies(helper, 6, Blocks.STONE, 4.0, Vec3.ZERO, v -> v.level().damageSources().inFire(), (message, speed) -> {
+            if (!key(message).equals("death.attack.inFire")) return "not the fire's message: " + key(message);
+            return speed == null ? null : "a fire shows a speed: \"" + message.getString() + "\"";
+        });
+    }
+
+    /** A fast landing followed by lava's hit: no speed. */
+    @GameTest(template = FLAT, batch = BATCH, timeoutTicks = TIMEOUT)
+    public static void lavaJustAfterALandingShowsNoSpeed(GameTestHelper helper) {
+        dies(helper, 7, Blocks.STONE, 4.0, Vec3.ZERO, v -> v.level().damageSources().lava(), (message, speed) ->
+                speed == null ? null : "lava shows a speed: \"" + message.getString() + "\"");
+    }
+
+    /** The positive control of the three above: a fast landing followed by a cactus's prick names the speed. */
+    @GameTest(template = FLAT, batch = BATCH, timeoutTicks = TIMEOUT)
+    public static void aCactusJustAfterALandingNamesTheSpeed(GameTestHelper helper) {
+        dies(helper, 8, Blocks.STONE, 4.0, Vec3.ZERO, v -> v.level().damageSources().cactus(), (message, speed) ->
+                speed != null ? null : "no speed in \"" + message.getString() + "\"");
     }
 
     /** Run into a cactus at 9 m/s (Full Stop's wall damage starts at 10.5): the cactus's prick kills, at that speed. */
@@ -184,6 +210,8 @@ public final class ImpactDeathTests {
                     if (villager == null) throw new IllegalStateException("no villager");
                     villager.moveTo(o.getX() + 0.5, o.getY() + height, o.getZ() + 0.5, -90.0f, 0.0f);
                     villager.goalSelector.removeAllGoals(g -> true);
+                    // a villager walks by its brain, not by goals: without this it could wander off the slow push
+                    if (villager instanceof net.minecraft.world.entity.npc.Villager vb) vb.getBrain().removeAllBehaviors();
                     villager.setPersistenceRequired();
                     villager.getAttribute(Attributes.MAX_HEALTH).setBaseValue(20.0);
                     villager.setHealth(after != null ? 20.0f : 1.0f);

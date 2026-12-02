@@ -1,5 +1,11 @@
 # FullStop! Changelog
 
+## Unreleased (2.0.10)
+
+### Fixed
+- **Fire, lava and hot floors never name a speed in a death message** (2026-11-30). 2.0.9 appended the speed a body came in at to any death a block dealt within a second of a hard stop at 8 m/s or more, unless the damage was one of `#fullstop:no_impact_speed`'s states, and that list held burning but not standing in a fire: a player who ran into a fire or a campfire "went up in flames (going 9.1 m/s)". The rule is now the other way round: only damage a body meets by striking something takes the speed, the new tag `#fullstop:impact_speed` (a cactus, a sweet berry bush, a stalagmite, a fall, a wall flown into, Supplementaries' bamboo spikes, Twilight Forest's thorns, Biomancy's spikes, Biomes O' Plenty's bramble, the Undergarden's blisterberry bush, Caverns & Chasms' spiked rail; the modded ones only where the mod is installed). `#fullstop:no_impact_speed` still takes a type out again. Full Stop's own impact deaths keep their speed as before.
+- **Measured** (gametest `ImpactDeathTests`, 10 of 10): a villager killed by a fire's hit two ticks after a 4-block landing "went up in flames", by lava's "tried to swim in lava", dropped onto magma "discovered the floor was lava", all without a speed (2.0.9 gave magma's "(going 13.03 m/s)"); a cactus's prick after the same landing "was pricked to death (going 13.07 m/s)", run into a cactus at 9 m/s "(going 9.00 m/s)", walked into it at 2 m/s no speed; `/kill`, burning and a zombie's blow no speed; a point's own hit "(going 24.60 m/s)". The test villagers also have their brain's behaviours cleared now (a villager walks by its brain, not by goals): the slow walk into the cactus once lost its push to the villager's own wandering and never reached it.
+
 ## Unreleased (2.0.9)
 
 ### Added

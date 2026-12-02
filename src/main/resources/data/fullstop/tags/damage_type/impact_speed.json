@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cactus",
+    "minecraft:sweet_berry_bush",
+    "minecraft:stalagmite",
+    "minecraft:fall",
+    "minecraft:fly_into_wall",
+    { "id": "supplementaries:bamboo_spikes", "required": false },
+    { "id": "twilightforest:thorns", "required": false },
+    { "id": "twilightforest:spiked", "required": false },
+    { "id": "biomancy:primordial_spikes", "required": false },
+    { "id": "biomancy:spike_fall_on", "required": false },
+    { "id": "biomancy:spike_impale", "required": false },
+    { "id": "biomesoplenty:bramble", "required": false },
+    { "id": "undergarden:blisterberry_bush", "required": false },
+    { "id": "caverns_and_chasms:spiked_rail", "required": false }
+  ]
+}
